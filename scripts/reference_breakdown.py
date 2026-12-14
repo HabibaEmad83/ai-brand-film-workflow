@@ -88,9 +88,10 @@ def main(argv):
         if length > 0.02:
             shots.append(length)
 
-    if not shots:
-        print("no cuts found at threshold %s. Try a lower threshold." % args.threshold)
-        return 0
+    if not times:
+        print("no cuts found at threshold %s." % args.threshold)
+        print("Either the film is a single take, or the threshold is too high: try 0.2.")
+        print("")
 
     print("cuts        %d (shot count %d)" % (len(times), len(shots)))
     print("average     %.2fs" % statistics.mean(shots))
