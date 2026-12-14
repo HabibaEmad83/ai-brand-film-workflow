@@ -5,9 +5,13 @@ Usage:
     python3 scripts/clip_check.py --plan examples/shot-list-example.csv --clips ./clips
     python3 scripts/clip_check.py --plan list.csv --clips ./clips --tolerance 0.25
     python3 scripts/clip_check.py --plan list.csv --clips ./clips --by order
+    python3 scripts/clip_check.py --plan list.csv --durations measured.csv
 
 Clips are matched to shots by filename (shot03.mp4, 03_hand.mp4, 3.mp4) unless
 --by order is passed, in which case files are sorted by name and matched in order.
+
+--durations takes a CSV of shot,duration_s read earlier from the real clips, for
+auditing an edit whose renders are no longer on disk. It skips ffprobe entirely.
 
 Durations come from ffprobe, never from the file name or the tool's label.
 Exit code is 0 when every clip fits, 1 when one does not, 2 when ffprobe is missing.
@@ -36,6 +40,18 @@ def plan_rows(path):
     return plan
 
 
+def duration_rows(path):
+    with open(path, newline="", encoding="utf-8") as handle:
+        rows = [r for r in csv.DictReader(handle) if (r.get("shot") or "").strip()]
+    measured = {}
+    for row in rows:
+        try:
+            measured[row["shot"].strip()] = float(row["duration_s"])
+        except (KeyError, ValueError):
+            raise SystemExit("duration row is not usable: %r" % (row,))
+    return measured
+
+
 def duration_of(path):
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -62,46 +78,60 @@ def match_by_name(plan, files):
 def main(argv):
     parser = argparse.ArgumentParser(description="Check clip durations against a shot list.")
     parser.add_argument("--plan", required=True, help="shot list CSV")
-    parser.add_argument("--clips", required=True, help="folder of rendered clips")
+    parser.add_argument("--clips", help="folder of rendered clips")
+    parser.add_argument("--durations", help="CSV of shot,duration_s measured earlier")
     parser.add_argument("--tolerance", type=float, default=0.2,
                         help="allowed difference in seconds (default 0.2)")
     parser.add_argument("--by", choices=["name", "order"], default="name",
                         help="how to match files to shots (default: name)")
     args = parser.parse_args(argv)
 
-    if shutil.which("ffprobe") is None:
-        print("ffprobe not found. Install ffmpeg to measure clips.")
-        return 2
+    if not args.clips and not args.durations:
+        parser.error("one of --clips or --durations is required")
 
     plan = plan_rows(args.plan)
-    files = sorted(
-        os.path.join(args.clips, name)
-        for name in os.listdir(args.clips)
-        if os.path.splitext(name)[1].lower() in VIDEO_EXT
-    )
-    if not files:
-        print("no clips found in %s" % args.clips)
-        return 1
+    measured = duration_rows(args.durations) if args.durations else None
 
-    if args.by == "order":
-        mapping = {shot: files[i] for i, (shot, _) in enumerate(plan) if i < len(files)}
-    else:
-        mapping = match_by_name(plan, files)
+    mapping = {}
+    files = []
+    if measured is None:
+        if shutil.which("ffprobe") is None:
+            print("ffprobe not found. Install ffmpeg to measure clips.")
+            return 2
+        files = sorted(
+            os.path.join(args.clips, name)
+            for name in os.listdir(args.clips)
+            if os.path.splitext(name)[1].lower() in VIDEO_EXT
+        )
+        if not files:
+            print("no clips found in %s" % args.clips)
+            return 1
+        if args.by == "order":
+            mapping = {shot: files[i] for i, (shot, _) in enumerate(plan) if i < len(files)}
+        else:
+            mapping = match_by_name(plan, files)
 
     failures = 0
     print("%-6s %8s %8s %8s  %s" % ("shot", "planned", "actual", "delta", "status"))
     for shot, planned in plan:
-        path = mapping.get(shot)
-        if not path:
-            print("%-6s %8.2f %8s %8s  missing" % (shot, planned, "-", "-"))
-            failures += 1
-            continue
-        try:
-            actual = duration_of(path)
-        except RuntimeError as error:
-            print("%-6s %8.2f %8s %8s  unreadable (%s)" % (shot, planned, "-", "-", error))
-            failures += 1
-            continue
+        if measured is not None:
+            if shot not in measured:
+                print("%-6s %8.2f %8s %8s  no measurement" % (shot, planned, "-", "-"))
+                failures += 1
+                continue
+            actual = measured[shot]
+        else:
+            path = mapping.get(shot)
+            if not path:
+                print("%-6s %8.2f %8s %8s  missing" % (shot, planned, "-", "-"))
+                failures += 1
+                continue
+            try:
+                actual = duration_of(path)
+            except RuntimeError as error:
+                print("%-6s %8.2f %8s %8s  unreadable (%s)" % (shot, planned, "-", "-", error))
+                failures += 1
+                continue
         delta = actual - planned
         if delta < -args.tolerance:
             status = "SHORT"
@@ -112,10 +142,11 @@ def main(argv):
             status = "ok"
         print("%-6s %8.2f %8.2f %+8.2f  %s" % (shot, planned, actual, delta, status))
 
-    unused = [p for p in files if p not in set(mapping.values())]
-    if unused:
-        print("")
-        print("not matched to a shot: %s" % ", ".join(os.path.basename(p) for p in unused))
+    if files:
+        unused = [p for p in files if p not in set(mapping.values())]
+        if unused:
+            print("")
+            print("not matched to a shot: %s" % ", ".join(os.path.basename(p) for p in unused))
 
     print("")
     print("%d of %d shots fit" % (len(plan) - failures, len(plan)))

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `clip_check.py --durations`: audit an edit from a CSV of durations measured earlier, without the renders on disk.
+- `examples/buno-shot-list.csv`: the full 24-shot plan of a real 24s film, durations measured from the reference.
+- `examples/buno-clip-durations.csv` and `examples/buno-audit.md`: a real audit, and the five shots that came up short.
+- Four more tests for the `--durations` path (26 total).
+
 ## 0.1.0 - 2026-12-14
 
 First version worth tagging.

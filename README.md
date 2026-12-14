@@ -66,6 +66,9 @@ The long version, with what goes wrong at each stage, is in [`docs/pipeline.md`]
 | [`scripts/clip_check.py`](scripts/clip_check.py) | Compare clip durations against the planned slots |
 | [`scripts/reference_breakdown.py`](scripts/reference_breakdown.py) | Measure a reference film and list its cuts |
 | [`examples/buno-shot-brief.md`](examples/buno-shot-brief.md) | A real brief, shortened: a 24s coffee film |
+| [`examples/buno-shot-list.csv`](examples/buno-shot-list.csv) | The full 24-shot plan, measured from the reference film |
+| [`examples/buno-clip-durations.csv`](examples/buno-clip-durations.csv) | Clip durations read with `ffprobe` on the delivered renders |
+| [`examples/buno-audit.md`](examples/buno-audit.md) | The three scripts pointed at a finished job, and what they caught |
 | [`tests/`](tests/) | Unit tests for the three scripts, plus a fixture renderer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI: the tests and the three scripts, on every push |
 
@@ -82,6 +85,9 @@ python3 scripts/clip_check.py --plan examples/shot-list-example.csv --clips ./cl
 
 # measure a reference film: fps, frames, cuts, cut lengths
 python3 scripts/reference_breakdown.py reference.mp4
+
+# audit an edit whose renders are gone: durations measured earlier, in a CSV
+python3 scripts/clip_check.py --plan examples/buno-shot-list.csv --durations examples/buno-clip-durations.csv
 ```
 
 `shotlist.py` exits non-zero when the list is not usable: missing columns, a duplicate shot number, a duration that is not a number, an empty acceptance check, a must-keep flag that is not yes/no.
@@ -170,6 +176,7 @@ Open work is tracked in the issues.
 ## Where it has been used
 
 - **BŪNÓ Specialty Coffee**, a 24s roastery film. The reference it was built against: 709 frames, 30 fps, 24 shots in 23.60s, average cut 0.98s.
+  Audited with these scripts after delivery: 13 of 24 shots fit their slot, five were short, and the worst of them was the film's longest hold (2.40s planned, 1.50s clip). See [`examples/buno-audit.md`](examples/buno-audit.md).
 - **CRIME Burgers**, a packaging brand-lock set (21 finals, overview, case study, four extensions) and a heist-themed film cut built on it.
 - **VYRA**, an ad film plus the site it points at.
 - **Tawseel**, a delivery ad.

@@ -99,5 +99,57 @@ class ClipCheckTest(unittest.TestCase):
         self.assertIn("ffprobe not found", result.stdout)
 
 
+class DurationFileTest(unittest.TestCase):
+    """--durations mode: no media files, no ffmpeg needed."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.plan = os.path.join(self.dir.name, "plan.csv")
+        with open(self.plan, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["shot", "duration_s"])
+            writer.writerow(["1", "1.0"])
+            writer.writerow(["2", "2.4"])
+        self.measured = os.path.join(self.dir.name, "measured.csv")
+        with open(self.measured, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["shot", "duration_s", "file"])
+            writer.writerow(["1", "1.0", "shot01.mp4"])
+            writer.writerow(["2", "1.5", "shot02.mp4"])
+
+    def run_script(self, *extra):
+        return subprocess.run(
+            [sys.executable, SCRIPT, "--plan", self.plan, "--durations", self.measured] + list(extra),
+            capture_output=True, text=True,
+        )
+
+    def test_short_shot_is_caught_without_media(self):
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("SHORT", result.stdout)
+        self.assertIn("1 of 2 shots fit", result.stdout)
+
+    def test_missing_measurement_fails(self):
+        with open(self.measured, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["shot", "duration_s"])
+            writer.writerow(["1", "1.0"])
+        result = self.run_script()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("no measurement", result.stdout)
+
+    def test_loose_tolerance_passes(self):
+        result = self.run_script("--tolerance", "1.0")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_requires_clips_or_durations(self):
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "--plan", self.plan], capture_output=True, text=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--clips or --durations", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
