@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate the example shot list
+        run: python scripts/shotlist.py stats examples/shot-list-example.csv
+
+      - name: Render placeholder clips from the plan
+        run: python tests/make_fixtures.py --plan examples/shot-list-example.csv --out "$RUNNER_TEMP/clips"
+
+      - name: Check clip durations against the plan
+        run: python scripts/clip_check.py --plan examples/shot-list-example.csv --clips "$RUNNER_TEMP/clips"
+
+      - name: Measure a reference film
+        run: |
+          ffmpeg -v error \
+            -f lavfi -i "color=c=red:s=320x180:r=25:d=1" \
+            -f lavfi -i "color=c=blue:s=320x180:r=25:d=1.4" \
+            -f lavfi -i "color=c=green:s=320x180:r=25:d=0.6" \
+            -f lavfi -i "color=c=white:s=320x180:r=25:d=2" \
+            -filter_complex "[0:v][1:v][2:v][3:v]concat=n=4:v=1:a=0" \
+            -y "$RUNNER_TEMP/reference.mp4"
+          python scripts/reference_breakdown.py "$RUNNER_TEMP/reference.mp4"
