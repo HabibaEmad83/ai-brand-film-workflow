@@ -65,6 +65,10 @@ The long version, with what goes wrong at each stage, is in [`docs/pipeline.md`]
 | [`scripts/shotlist.py`](scripts/shotlist.py) | Validate a shot list and print its rhythm |
 | [`scripts/clip_check.py`](scripts/clip_check.py) | Compare clip durations against the planned slots |
 | [`scripts/reference_breakdown.py`](scripts/reference_breakdown.py) | Measure a reference film and list its cuts |
+| [`scripts/promptgen.py`](scripts/promptgen.py) | Turn a shot list row into a still prompt and a video prompt |
+| [`scripts/deckgen.py`](scripts/deckgen.py) | Build a 16:9 storyboard deck as one self-contained HTML file |
+| [`scripts/brandcheck.py`](scripts/brandcheck.py) | Check whether a brand colour survives the grade across clips |
+| [`scripts/budget.py`](scripts/budget.py) | Estimate clips, render time and the slots your tool cannot generate |
 | [`examples/buno-shot-brief.md`](examples/buno-shot-brief.md) | A real brief, shortened: a 24s coffee film |
 | [`examples/buno-shot-list.csv`](examples/buno-shot-list.csv) | The full 24-shot plan, measured from the reference film |
 | [`examples/buno-clip-durations.csv`](examples/buno-clip-durations.csv) | Clip durations read with `ffprobe` on the delivered renders |
@@ -88,6 +92,18 @@ python3 scripts/reference_breakdown.py reference.mp4
 
 # audit an edit whose renders are gone: durations measured earlier, in a CSV
 python3 scripts/clip_check.py --plan examples/buno-shot-list.csv --durations examples/buno-clip-durations.csv
+
+# prompts for one shot, ready to paste
+python3 scripts/promptgen.py --plan examples/buno-shot-list.csv --shot 4
+
+# a storyboard deck you can present on a phone or print to PDF
+python3 scripts/deckgen.py --plan examples/buno-shot-list.csv --title "BUNO / 24s" --out deck.html
+
+# did the grade move the brand colour?
+python3 scripts/brandcheck.py --clips ./clips --hex 6B1F33
+
+# how much work is behind this list?
+python3 scripts/budget.py --plan examples/buno-shot-list.csv --rerolls 2 --render-minutes 6
 ```
 
 `shotlist.py` exits non-zero when the list is not usable: missing columns, a duplicate shot number, a duration that is not a number, an empty acceptance check, a must-keep flag that is not yes/no.
@@ -157,9 +173,9 @@ Four solid colours, so the cuts are exact. On a real reference the same command 
 python3 -m unittest discover -s tests -v
 ```
 
-22 tests across the three scripts: valid input that has to pass, and broken input that has to fail (a missing column, a duplicate shot number, a duration that is not a number, an empty acceptance check, a clip shorter than its slot, a missing `ffprobe`, a threshold that finds no cuts). The media tests render their own fixtures with `ffmpeg` and skip cleanly when it is not installed.
+44 tests across the seven scripts: valid input that has to pass, and broken input that has to fail (a missing column, a duplicate shot number, a duration that is not a number, an empty acceptance check, a clip shorter than its slot, a missing `ffprobe`, a threshold that finds no cuts). The media tests render their own fixtures with `ffmpeg` and skip cleanly when it is not installed.
 
-CI runs the tests and all three scripts on Python 3.10 and 3.12 on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+CI runs the tests and the three media scripts on Python 3.10 and 3.12 on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Status
 

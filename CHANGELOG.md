@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+- `promptgen.py`: still and video prompts straight from a shot list row.
+- `deckgen.py`: a 16:9 storyboard deck as one self-contained HTML file, print-ready at 1920x1080.
+- `brandcheck.py`: samples a clip, averages a region, and reports how far the brand colour moved.
+- `budget.py`: clips, render minutes and the slots a generator cannot produce at the planned length.
+
 - `clip_check.py --durations`: audit an edit from a CSV of durations measured earlier, without the renders on disk.
 - `examples/buno-shot-list.csv`: the full 24-shot plan of a real 24s film, durations measured from the reference.
 - `examples/buno-clip-durations.csv` and `examples/buno-audit.md`: a real audit, and the five shots that came up short.
-- Four more tests for the `--durations` path (26 total).
+- Eighteen more tests for the new tools (44 total).
 
 ## 0.1.0 - 2026-12-14
 
