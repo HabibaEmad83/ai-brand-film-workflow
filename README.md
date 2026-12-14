@@ -1,10 +1,27 @@
 # AI Brand Film Workflow
 
+[![CI](https://github.com/HabibaEmad83/ai-brand-film-workflow/actions/workflows/ci.yml/badge.svg)](https://github.com/HabibaEmad83/ai-brand-film-workflow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/HabibaEmad83/ai-brand-film-workflow)](LICENSE)
+[![Python 3.10 | 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.12-345EB2)](.github/workflows/ci.yml)
+
 A method and a small toolkit for making short AI-generated brand films (15 to 40 seconds) that hold together as a film instead of a pile of nice clips.
 
 The premise: a brand film is a briefing and editing problem long before it is a generation problem. Generators hand you five-second clips. They do not hand you a rhythm, a shot list, or packaging that stays the same from shot to shot. This repo is the scaffolding I reuse on every job: how to measure a reference film, how to turn it into a shot list, the brief I write per shot, the prompts that survive contact with a generator, the checks a clip has to pass, and a few scripts that keep the numbers honest.
 
 Maintained by [Habiba Emad](https://github.com/HabibaEmad83).
+
+## Contents
+
+- [Why this exists](#why-this-exists)
+- [The pipeline in seven steps](#the-pipeline-in-seven-steps)
+- [Repository layout](#repository-layout)
+- [Quick start](#quick-start)
+- [What the scripts print](#what-the-scripts-print)
+- [Tests and CI](#tests-and-ci)
+- [Status](#status)
+- [Where it has been used](#where-it-has-been-used)
+- [What this repository does not contain](#what-this-repository-does-not-contain)
+- [License](#license)
 
 ## Why this exists
 
@@ -49,6 +66,8 @@ The long version, with what goes wrong at each stage, is in [`docs/pipeline.md`]
 | [`scripts/clip_check.py`](scripts/clip_check.py) | Compare clip durations against the planned slots |
 | [`scripts/reference_breakdown.py`](scripts/reference_breakdown.py) | Measure a reference film and list its cuts |
 | [`examples/buno-shot-brief.md`](examples/buno-shot-brief.md) | A real brief, shortened: a 24s coffee film |
+| [`tests/`](tests/) | Unit tests for the three scripts, plus a fixture renderer |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI: the tests and the three scripts, on every push |
 
 ## Quick start
 
@@ -66,6 +85,75 @@ python3 scripts/reference_breakdown.py reference.mp4
 ```
 
 `shotlist.py` exits non-zero when the list is not usable: missing columns, a duplicate shot number, a duration that is not a number, an empty acceptance check, a must-keep flag that is not yes/no.
+
+## What the scripts print
+
+Real output, from the example files in this repository.
+
+```console
+$ python3 scripts/shotlist.py stats examples/shot-list-example.csv
+shot list is usable: examples/shot-list-example.csv
+
+shots        8
+total        9.80s
+mean cut     1.23s
+median cut   1.00s
+shortest     shot 1 at 0.50s
+longest      shot 4 at 2.40s
+holds        4, 8
+under 0.6s   1, 2
+must keep    2, 4, 8
+```
+
+```console
+$ python3 scripts/clip_check.py --plan examples/shot-list-example.csv --clips /tmp/clips
+shot    planned   actual    delta  status
+1          0.50     0.52    +0.02  ok
+2          0.50     0.52    +0.02  ok
+3          1.20     1.20    +0.00  ok
+4          2.40     2.40    +0.00  ok
+5          1.00     1.00    +0.00  ok
+6          0.80     0.80    +0.00  ok
+7          1.00     1.00    +0.00  ok
+8          2.40     2.40    +0.00  ok
+
+8 of 8 shots fit
+```
+
+Those clips are placeholders rendered by `tests/make_fixtures.py` at exactly the planned lengths, which is why the deltas are near zero. On a real render the deltas are the point: a `SHORT` row is a re-render, a `long` row is a trim in the edit.
+
+```console
+$ python3 scripts/reference_breakdown.py /tmp/reference.mp4
+file        /tmp/reference.mp4
+size        320x180
+fps         25.0
+frames      125
+duration    5.00s
+
+cuts        3 (shot count 4)
+average     1.25s
+median      1.20s
+shortest    0.60s
+longest     2.00s
+
+shot      start   length
+1          0.00     1.00
+2          1.00     1.40
+3          2.40     0.60
+4          3.00     2.00
+```
+
+Four solid colours, so the cuts are exact. On a real reference the same command finds the cuts it can and misses the ones it cannot; correct the list by eye, as [`docs/reference-analysis.md`](docs/reference-analysis.md) says.
+
+## Tests and CI
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+22 tests across the three scripts: valid input that has to pass, and broken input that has to fail (a missing column, a duplicate shot number, a duration that is not a number, an empty acceptance check, a clip shorter than its slot, a missing `ffprobe`, a threshold that finds no cuts). The media tests render their own fixtures with `ffmpeg` and skip cleanly when it is not installed.
+
+CI runs the tests and all three scripts on Python 3.10 and 3.12 on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Status
 
