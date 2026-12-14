@@ -1,0 +1,25 @@
+# renders and reference media stay out of the repo
+clips/
+renders/
+reference/
+*.mp4
+*.mov
+*.mxf
+*.wav
+*.aif
+
+# generated reports
+clip-report.txt
+breakdown.txt
+
+# os and editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# python
+__pycache__/
+*.pyc
+.venv/
