@@ -4,6 +4,8 @@ This is the first time these scripts were pointed at a finished job instead of a
 
 Everything below came out of the scripts. Nothing was estimated by hand.
 
+![The audit table](buno-audit.png)
+
 ## Where the numbers come from
 
 - **The plan** (`buno-shot-list.csv`): 24 shots, durations measured frame by frame from the reference film: 709 frames at 30 fps, 23.60s, 24 shots. The durations are the reference's own cut lengths, not rounded guesses.
