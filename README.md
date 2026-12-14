@@ -177,6 +177,10 @@ python3 -m unittest discover -s tests -v
 
 CI runs the tests and the three media scripts on Python 3.10 and 3.12 on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
+## In the browser
+
+There is a single-page version of the checker: **[shotlist-studio](https://github.com/HabibaEmad83/shotlist-studio)**, live at <https://habibaemad83.github.io/shotlist-studio/>. It runs offline, takes the same CSV, and gives you the same verdict, the rhythm and the prompts on a phone.
+
 ## Status
 
 Version 0.1.0, December 2026. In use on live client work. The method is stable enough that I follow it every time; the scripts are young and only handle what I have needed so far. There is no package and no release binary, on purpose: it is templates and small scripts you can read in one sitting.
